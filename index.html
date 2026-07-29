@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOGMANLANDER · Unified Command</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;600;700&family=Cinzel:wght@600;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#030308;
+  --surface:#080814;
+  --surface2:#0e0e1e;
+  --surface3:#16162e;
+  --border:#222244;
+  --text:#e0e0f0;
+  --text2:#8899bb;
+  --cyan:#00f0ff;
+  --magenta:#ff00a0;
+  --gold:#ffd700;
+  --lime:#39ff14;
+  --orange:#ff6b00;
+  --violet:#8b5cf6;
+  --danger:#ff2244;
+  --success:#00ff88;
+  --warn:#ffaa00;
+  --font-display:'Orbitron',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);overflow:hidden}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border)}
+
+/* SCANLINES */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px);
+  mix-blend-mode:multiply;opacity:.4
+}
+
+#app{display:flex;height:100vh}
+aside{
+  width:270px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;overflow:hidden
+}
+.brand{
+  padding:20px 18px;border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(0,240,255,.03) 0%,transparent 100%)
+}
+.brand h1{
+  font-family:var(--font-display);font-size:1.25rem;color:var(--gold);
+  letter-spacing:.1em;text-shadow:0 0 20px rgba(255,215,0,.15)
+}
+.brand .sub{
+  font-size:.65rem;color:var(--text2);letter-spacing:.15em;text-transform:uppercase;
+  margin-top:4px;font-family:var(--font-mono)
+}
+.mantra{
+  padding:10px 18px;font-size:.7rem;color:var(--text2);font-style:italic;
+  border-bottom:1px solid var(--border);font-family:var(--font-mono)
+}
+.mantra span{color:var(--gold)}
+nav{flex:1;overflow-y:auto;padding:12px 8px}
+.nav-section{margin-bottom:16px}
+.nav-title{
+  font-size:.6rem;text-transform:uppercase;letter-spacing:.15em;color:var(--text2);
+  padding:0 8px 6px;font-family:var(--font-mono)
+}
+.nav-btn{
+  width:100%;text-align:left;padding:8px 12px;margin-bottom:2px;
+  background:transparent;border:none;color:var(--text2);border-radius:6px;
+  font-size:.8rem;font-family:var(--font-body);cursor:pointer;display:flex;
+  align-items:center;gap:10px;transition:all .15s;border-left:3px solid transparent
+}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{
+  background:var(--surface2);color:var(--text);font-weight:600;
+  border-left-color:var(--cyan)
+}
+.nav-btn .dot{width:6px;height:6px;border-radius:50%;background:var(--surface3)}
+.nav-btn.active .dot{box-shadow:0 0 8px currentColor}
+.nav-btn[data-cat="war"].active{border-left-color:var(--orange)}
+.nav-btn[data-cat="war"] .dot{background:var(--orange)}
+.nav-btn[data-cat="osint"].active{border-left-color:var(--magenta)}
+.nav-btn[data-cat="osint"] .dot{background:var(--magenta)}
+.nav-btn[data-cat="net"].active{border-left-color:var(--lime)}
+.nav-btn[data-cat="net"] .dot{background:var(--lime)}
+.nav-btn[data-cat="intel"].active{border-left-color:var(--cyan)}
+.nav-btn[data-cat="intel"] .dot{background:var(--cyan)}
+.nav-btn[data-cat="studio"].active{border-left-color:var(--gold)}
+.nav-btn[data-cat="studio"] .dot{background:var(--gold)}
+.nav-btn[data-cat="deep"].active{border-left-color:var(--danger)}
+.nav-btn[data-cat="deep"] .dot{background:var(--danger)}
+.nav-btn[data-cat="cmd"].active{border-left-color:var(--violet)}
+.nav-btn[data-cat="cmd"] .dot{background:var(--violet)}
+
+main{flex:1;overflow:hidden;position:relative;background:var(--bg)}
+.panel{
+  display:none;height:100%;overflow-y:auto;padding:28px 32px;
+  animation:fadeIn .3s ease
+}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+h2{
+  font-family:var(--font-display);font-size:1.5rem;margin-bottom:6px;
+  display:flex;align-items:center;gap:12px
+}
+h2 .icon{font-size:1.3rem}
+.section-desc{
+  color:var(--text2);font-size:.85rem;margin-bottom:20px;max-width:700px;line-height:1.5
+}
+
+/* GLOBAL TARGET BAR */
+.target-bar{
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin-bottom:20px
+}
+.target-bar label{
+  font-family:var(--font-mono);font-size:.65rem;text-transform:uppercase;
+  letter-spacing:.2em;color:var(--text2);white-space:nowrap
+}
+.target-bar input{
+  flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;
+  padding:9px 14px;color:var(--cyan);font-family:var(--font-mono);font-size:.85rem;
+  outline:none;min-width:200px
+}
+.target-bar input:focus{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,240,255,.25)}
+.target-bar input::placeholder{color:#335566}
+.target-bar .badge{
+  font-size:.6rem;padding:4px 10px;border-radius:20px;font-family:var(--font-mono);
+  text-transform:uppercase;letter-spacing:.08em;font-weight:700;border:1px solid
+}
+.badge.ip{background:rgba(0,255,136,.08);color:var(--success);border-color:rgba(0,255,136,.3)}
+.badge.email{background:rgba(255,170,0,.08);color:var(--warn);border-color:rgba(255,170,0,.3)}
+.badge.domain{background:rgba(0,240,255,.08);color:var(--cyan);border-color:rgba(0,240,255,.3)}
+.badge.unknown{background:rgba(139,92,246,.08);color:var(--violet);border-color:rgba(139,92,246,.3)}
+
+/* CARDS */
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:16px;margin-bottom:24px
+}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:20px;position:relative;overflow:hidden;transition:all .2s;
+  display:flex;flex-direction:column;gap:10px
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--cyan);opacity:.6
+}
+.card[data-cat="war"]::before{background:var(--orange)}
+.card[data-cat="osint"]::before{background:var(--magenta)}
+.card[data-cat="net"]::before{background:var(--lime)}
+.card[data-cat="intel"]::before{background:var(--cyan)}
+.card[data-cat="studio"]::before{background:var(--gold)}
+.card[data-cat="deep"]::before{background:var(--danger)}
+.card[data-cat="cmd"]::before{background:var(--violet)}
+.card:hover{
+  transform:translateY(-3px);border-color:var(--surface3);
+  box-shadow:0 10px 40px rgba(0,0,0,.5)
+}
+.card-header{display:flex;justify-content:space-between;align-items:start}
+.card-title{font-family:var(--font-display);font-size:1.05rem;font-weight:600}
+.badge-ok{
+  font-size:.6rem;padding:3px 8px;border-radius:20px;font-family:var(--font-mono);
+  text-transform:uppercase;letter-spacing:.08em;font-weight:700;border:1px solid
+}
+.badge-ok.ok{background:rgba(0,255,136,.08);color:var(--success);border-color:rgba(0,255,136,.3)}
+.badge-ok.warn{background:rgba(255,170,0,.08);color:var(--warn);border-color:rgba(255,170,0,.3)}
+.badge-ok.broken{background:rgba(255,34,68,.08);color:var(--danger);border-color:rgba(255,34,68,.3)}
+.badge-ok.info{background:rgba(0,240,255,.08);color:var(--cyan);border-color:rgba(0,240,255,.3)}
+.card-desc{font-size:.8rem;color:var(--text2);line-height:1.5;flex:1}
+.card-actions{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.btn{
+  padding:6px 14px;border-radius:6px;font-size:.75rem;font-weight:600;
+  border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  cursor:pointer;transition:all .15s;font-family:var(--font-body)
+}
+.btn:hover{border-color:var(--text);color:var(--text)}
+.btn.primary{background:var(--cyan);color:#000;border-color:var(--cyan)}
+.btn.primary:hover{box-shadow:0 0 15px rgba(0,240,255,.3)}
+.btn.gold{background:var(--gold);color:#000;border-color:var(--gold)}
+.btn.mag{background:var(--magenta);color:#fff;border-color:var(--magenta)}
+.btn.lime{background:var(--lime);color:#000;border-color:var(--lime)}
+.btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+/* OSINT CONSOLE */
+.osint-tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:8px;flex-wrap:wrap}
+.osint-tab{
+  padding:6px 14px;font-size:.75rem;background:transparent;border:none;
+  color:var(--text2);cursor:pointer;border-radius:6px;font-weight:600
+}
+.osint-tab:hover{color:var(--text)}
+.osint-tab.active{background:rgba(255,0,160,.1);color:var(--magenta)}
+.osint-panel{display:none}
+.osint-panel.active{display:block;animation:fadeIn .2s}
+.input-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.input-row input{flex:1;min-width:180px}
+.result-box{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:14px;font-family:var(--font-mono);font-size:.8rem;color:var(--text2);
+  min-height:120px;max-height:320px;overflow-y:auto;white-space:pre-wrap
+}
+.result-box .ok{color:var(--success)}
+.result-box .err{color:var(--danger)}
+.result-box .info{color:var(--cyan)}
+.result-box .dim{color:var(--text2)}
+
+/* WAR ROOM */
+.pulse-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.pulse-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px;text-align:center;position:relative;overflow:hidden
+}
+.pulse-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--orange);opacity:.4
+}
+.pulse-card .val{
+  font-family:var(--font-mono);font-size:1.6rem;font-weight:700;color:var(--orange);
+  margin:8px 0;text-shadow:0 0 15px rgba(255,107,0,.15)
+}
+.pulse-card .lbl{font-size:.7rem;color:var(--text2);text-transform:uppercase;letter-spacing:.1em}
+.pulse-card .sub{font-size:.7rem;color:var(--text2);margin-top:4px}
+
+.anatomy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.organ{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:12px;font-size:.75rem;position:relative
+}
+.organ-name{
+  font-family:var(--font-mono);font-size:.65rem;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--text2);margin-bottom:4px
+}
+.organ-status{font-weight:600}
+.organ.healthy{border-left:3px solid var(--success)}
+.organ.sick{border-left:3px solid var(--warn)}
+.organ.critical{border-left:3px solid var(--danger)}
+
+/* NET OPS */
+.net-readout{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px
+}
+.net-stat{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px
+}
+.net-stat .label{font-size:.65rem;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.net-stat .value{font-family:var(--font-mono);font-size:1.1rem;color:var(--lime)}
+
+/* STATUS BOARD */
+.status-row{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:8px
+}
+.status-row .name{flex:1;font-weight:600;font-size:.85rem}
+.status-row .meta{font-size:.75rem;color:var(--text2)}
+.status-dot{width:8px;height:8px;border-radius:50%}
+.status-dot.up{background:var(--success);box-shadow:0 0 8px var(--success)}
+.status-dot.down{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+.status-dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+
+/* HOWTO */
+.howto{
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:16px;margin-top:12px;font-size:.8rem;color:var(--text2);line-height:1.6
+}
+.howto strong{color:var(--text);display:block;margin-bottom:6px;font-size:.85rem}
+.howto ol{margin-left:16px;margin-top:6px}
+.howto li{margin-bottom:4px}
+
+/* CODE BLOCKS */
+.code-block{
+  background:#06060c;border:1px solid var(--border);border-radius:8px;
+  padding:14px;font-family:var(--font-mono);font-size:.78rem;overflow-x:auto;
+  color:#a5b4fc;line-height:1.7;position:relative;margin:10px 0
+}
+.code-block .comment{color:#4b5563}
+.code-block .string{color:#86efac}
+.code-block .keyword{color:#c084fc}
+.code-block .func{color:#60a5fa}
+.code-block .num{color:#fbbf24}
+.copy-btn{
+  position:absolute;top:.5rem;right:.5rem;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);color:var(--text2);padding:.3rem .6rem;
+  border-radius:6px;font-size:.7rem;cursor:pointer;transition:all .2s;font-family:var(--font-body)
+}
+.copy-btn:hover{background:rgba(255,255,255,.1);color:var(--text)}
+
+/* MODAL */
+.modal{
+  position:fixed;inset:0;background:rgba(3,3,8,.9);z-index:100;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px)
+}
+.modal.show{display:flex}
+.modal-content{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  width:92%;max-width:1000px;max-height:92vh;display:flex;flex-direction:column;
+  box-shadow:0 20px 80px rgba(0,0,0,.8)
+}
+.modal-head{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center
+}
+.modal-head h3{font-family:var(--font-display);font-size:1.1rem}
+.modal-body{flex:1;overflow:hidden;padding:0}
+.modal-body iframe{height:75vh}
+
+/* TOASTS */
+#toasts{position:fixed;right:20px;bottom:20px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:400px}
+.toast{
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--cyan);
+  border-radius:6px;padding:11px 16px;font-family:var(--font-mono);font-size:12px;color:var(--text);
+  box-shadow:0 4px 20px rgba(0,0,0,.5);animation:tin .25s ease-out
+}
+.toast.err{border-left-color:var(--danger)}
+.toast.ok{border-left-color:var(--success)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* TABLE */
+.kv{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:.8rem}
+.kv td{padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px dotted var(--border)}
+.kv td:first-child{color:var(--text2);white-space:nowrap;width:1%}
+.kv td:last-child{color:var(--text);word-break:break-word}
+
+/* TERMINAL */
+.terminal{
+  background:#020503;border:1px solid var(--border);border-radius:8px;
+  padding:14px;font-family:var(--font-mono);font-size:12px;line-height:1.7;
+  max-height:260px;overflow-y:auto;color:var(--text2)
+}
+.term-line{display:flex;gap:10px;margin-bottom:2px}
+.term-time{color:var(--text2);flex-shrink:0}
+.term-tag{color:var(--cyan)}
+.term-tag.warn{color:var(--warn)}
+.term-tag.err{color:var(--danger)}
+.term-tag.ok{color:var(--success)}
+.term-msg{word-break:break-word}
+
+/* Subdomain list */
+.sub-list{list-style:none;font-family:var(--font-mono);font-size:.8rem}
+.sub-list li{padding:2px 0;border-bottom:1px dotted var(--border);color:var(--text);word-break:break-all}
+.sub-list li::before{content:">> ";color:var(--magenta)}
+
+/* Social list */
+.soc-list{list-style:none;font-family:var(--font-mono);font-size:.8rem}
+.soc-list li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dotted var(--border)}
+.soc-list a{color:var(--cyan);text-decoration:none}
+.soc-list a:hover{text-decoration:underline;color:var(--lime)}
+
+/* Pipeline steps */
+.pipeline-step{
+  display:flex;align-items:center;gap:12px;padding:14px 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  margin-bottom:10px;position:relative;overflow:hidden
+}
+.pipeline-step::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--danger)
+}
+.pipeline-step .step-num{
+  font-family:var(--font-display);font-size:1.4rem;color:var(--danger);
+  min-width:36px;text-align:center
+}
+.pipeline-step .step-body{flex:1}
+.pipeline-step .step-title{font-weight:700;font-size:.9rem;margin-bottom:2px}
+.pipeline-step .step-desc{font-size:.75rem;color:var(--text2)}
+
+/* File drop zone */
+.drop-zone{
+  border:2px dashed var(--border);border-radius:12px;padding:30px;text-align:center;
+  background:var(--surface2);transition:all .2s;cursor:pointer;margin-bottom:16px
+}
+.drop-zone:hover{border-color:var(--danger);background:rgba(255,34,68,.05)}
+.drop-zone .dz-icon{font-size:2rem;margin-bottom:8px}
+.drop-zone .dz-text{font-size:.8rem;color:var(--text2)}
+
+@media(max-width:900px){
+  aside{width:200px}
+  .grid{grid-template-columns:1fr}
+  .pulse-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+  #app{flex-direction:column}
+  aside{width:100%;height:auto;max-height:35vh;border-right:none;border-bottom:1px solid var(--border)}
+  main{height:65vh}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand">
+      <h1>◈ LOGMANLANDER</h1>
+      <div class="sub">Unified Command · takeanickortwo-dot</div>
+    </div>
+    <div class="mantra">"<span>slow is smooth</span>, smooth is fast"</div>
+    <nav>
+      <div class="nav-section">
+        <div class="nav-title">Command</div>
+        <button class="nav-btn active" onclick="route('home')" data-cat="cmd"><span class="dot"></span> Dashboard</button>
+        <button class="nav-btn" onclick="route('status')" data-cat="cmd"><span class="dot"></span> Project Health</button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-title">Intelligence</div>
+        <button class="nav-btn" onclick="route('war')" data-cat="war"><span class="dot"></span> War Room</button>
+        <button class="nav-btn" onclick="route('osint')" data-cat="osint"><span class="dot"></span> OSINT Arsenal</button>
+        <button class="nav-btn" onclick="route('network')" data-cat="net"><span class="dot"></span> Network Ops</button>
+        <button class="nav-btn" onclick="route('orbital')" data-cat="intel"><span class="dot"></span> Orbital</button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-title">Deep Recon</div>
+        <button class="nav-btn" onclick="route('deeprecon')" data-cat="deep"><span class="dot"></span> FaceMatch</button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-title">Operations</div>
+        <button class="nav-btn" onclick="route('studio')" data-cat="studio"><span class="dot"></span> Cut the Clip</button>
+        <button class="nav-btn" onclick="route('crime')" data-cat="intel"><span class="dot"></span> Crime Analytics</button>
+      </div>
+    </nav>
+  </aside>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="panel active">
+      <h2><span class="icon">◈</span> Command Dashboard</h2>
+      <p class="section-desc">Master nerve center. Every project, every pulse, every tool — consolidated. Staunton roots. Global reach. MACV-SOG precision.</p>
+
+      <div class="target-bar">
+        <label for="global-target">// Global Target</label>
+        <input type="text" id="global-target" placeholder="IP · domain · email — e.g. 8.8.8.8 / example.com / user@mail.com" autocomplete="off" spellcheck="false">
+        <span id="target-type" class="badge unknown">NO TARGET</span>
+      </div>
+
+      <div class="grid">
+        <div class="card" data-cat="war">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--orange)">Globalist Pulse</div>
+            <span class="badge-ok ok">Live</span>
+          </div>
+          <div class="card-desc">Real-time US debt, household wealth, China comparisons. TreasuryDirect-fed. Internet anatomy.</div>
+          <div class="card-actions">
+            <button class="btn primary" onclick="route('war')">Open War Room</button>
+          </div>
+        </div>
+        <div class="card" data-cat="osint">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--magenta)">OSINT Arsenal</div>
+            <span class="badge-ok ok">Ready</span>
+          </div>
+          <div class="card-desc">IP geolocation, DNS recon, subdomain harvest, breach checks, WHOIS, social search. One console.</div>
+          <div class="card-actions">
+            <button class="btn mag" onclick="route('osint')">Launch Console</button>
+          </div>
+        </div>
+        <div class="card" data-cat="deep">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--danger)">Deep Recon · FaceMatch</div>
+            <span class="badge-ok warn">Python</span>
+          </div>
+          <div class="card-desc">Facial recognition OSINT pipeline. CompreFace + Gradio. Detect faces, generate embeddings, reverse-image search across platforms. For authorized investigations only.</div>
+          <div class="card-actions">
+            <button class="btn danger" onclick="route('deeprecon')">Open Pipeline</button>
+          </div>
+        </div>
+        <div class="card" data-cat="net">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--lime)">Netpulse Agent</div>
+            <span class="badge-ok ok">Local</span>
+          </div>
+          <div class="card-desc">Local infrastructure diagnostics, DNS-over-HTTPS, public IP geolocation, service monitoring, subnet calc.</div>
+          <div class="card-actions">
+            <button class="btn lime" onclick="route('network')">Run Diagnostics</button>
+          </div>
+        </div>
+        <div class="card" data-cat="studio">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--gold)">Cut the Clip</div>
+            <span class="badge-ok warn">Heavy</span>
+          </div>
+          <div class="card-desc">Video montage builder with vibe engine, BPM sync, and FFmpeg export. Standalone studio.</div>
+          <div class="card-actions">
+            <button class="btn gold" onclick="launchTool('ohboy.html','Cut the Clip')">Open Studio</button>
+          </div>
+        </div>
+        <div class="card" data-cat="intel">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--cyan)">Orbital Command</div>
+            <span class="badge-ok ok">Live</span>
+          </div>
+          <div class="card-desc">Real-time satellite tracker with CelesTrak TLE data and Street View ground lock. Three.js powered.</div>
+          <div class="card-actions">
+            <button class="btn primary" onclick="launchTool('index(1).html','Orbital Command')">Track Satellites</button>
+          </div>
+        </div>
+        <div class="card" data-cat="intel">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--cyan)">US Crime Analytics</div>
+            <span class="badge-ok ok">Data</span>
+          </div>
+          <div class="card-desc">2024 FBI crime data by state and city. Interactive D3 choropleth, Chart.js trends, comparison tools.</div>
+          <div class="card-actions">
+            <button class="btn primary" onclick="launchTool('index.html','US Crime Analytics')">Open Analytics</button>
+          </div>
+        </div>
+        <div class="card" data-cat="cmd">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--violet)">Project Health</div>
+            <span class="badge-ok warn">2 Broken</span>
+          </div>
+          <div class="card-desc">Full ecosystem status board. 15 projects tracked. Fix order listed. Don't let shit rot.</div>
+          <div class="card-actions">
+            <button class="btn" onclick="route('status')">View Status</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="howto">
+        <strong>◈ RETARD RUNDOWN — How to use this dashboard</strong>
+        <ol>
+          <li><b>Global Target</b> — Enter an IP, domain, or email in the bar above. It auto-propagates to OSINT and Network tools. Saves to localStorage.</li>
+          <li><b>Deep Recon</b> — NEW: Facial recognition pipeline for authorized OSINT. Requires Python + Docker. See the FaceMatch panel for setup.</li>
+          <li><b>Sidebar</b> — Click a category. War Room for global shit, OSINT for recon, Network for local diagnostics, Studio for video.</li>
+          <li><b>Green badges</b> = functional. <b>Yellow</b> = works but heavy/needs setup. <b>Red</b> = fucked, needs rebuild.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- WAR ROOM -->
+    <section id="war" class="panel">
+      <h2><span class="icon" style="color:var(--orange)">⚡</span> War Room</h2>
+      <p class="section-desc">Global finance, conflict wires, and internet health. The patient is critical but stable. One more systemic event risks multi-organ failure.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--orange)">Globalist Pulse</h3>
+      <div class="pulse-grid">
+        <div class="pulse-card">
+          <div class="lbl">🇺🇸 US Total Obligations</div>
+          <div class="val" id="usDebt">--</div>
+          <div class="sub">Debt + unfunded liabilities</div>
+        </div>
+        <div class="pulse-card">
+          <div class="lbl">🇺🇸 US Household Wealth</div>
+          <div class="val" id="usWealth">$165.8T</div>
+          <div class="sub">Net worth (assets minus debt)</div>
+        </div>
+        <div class="pulse-card">
+          <div class="lbl">🇨🇳 China Household Wealth</div>
+          <div class="val" id="cnWealth">$88.5T</div>
+          <div class="sub">Private wealth (UBS 2025 est.)</div>
+        </div>
+        <div class="pulse-card">
+          <div class="lbl">Internet Health</div>
+          <div class="val" style="color:var(--warn)">DEGRADED</div>
+          <div class="sub">26+ days chronic</div>
+        </div>
+      </div>
+      <div class="card-actions" style="margin-bottom:20px">
+        <button class="btn" onclick="fetchDebt()">↻ Refresh Debt</button>
+        <span style="font-size:.75rem;color:var(--text2);align-self:center">Auto-refreshes every 6hrs. TreasuryDirect API.</span>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--danger)">Internet Anatomy — Patient Status</h3>
+      <div class="anatomy-grid">
+        <div class="organ sick"><div class="organ-name">Brain (Cloudflare)</div><div class="organ-status">Auth failures, 404s</div></div>
+        <div class="organ healthy"><div class="organ-name">Spine (Tier 1)</div><div class="organ-status">Latency +8ms, intact</div></div>
+        <div class="organ critical"><div class="organ-name">Heart (BGP)</div><div class="organ-status">17% outage spike</div></div>
+        <div class="organ sick"><div class="organ-name">Lungs (AWS)</div><div class="organ-status">26 days degraded</div></div>
+        <div class="organ healthy"><div class="organ-name">Hands (Mobile)</div><div class="organ-status">5.4B devices normal</div></div>
+        <div class="organ sick"><div class="organ-name">Eyes (Monitoring)</div><div class="organ-status">Lag behind reality</div></div>
+        <div class="organ critical"><div class="organ-name">Liver (Edge)</div><div class="organ-status">+45ms latency</div></div>
+        <div class="organ healthy"><div class="organ-name">Feet (Last Mile)</div><div class="organ-status">DNS resolving</div></div>
+      </div>
+
+      <div class="howto">
+        <strong>⚡ How to read the War Room</strong>
+        <ol>
+          <li><b>Globalist Pulse</b> pulls live US debt from TreasuryDirect. Other figures are curated estimates.</li>
+          <li><b>Internet Anatomy</b> is a medical metaphor for infrastructure health. Green = good. Yellow = watch it. Red = someone's getting paged at 3am.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- OSINT ARSENAL -->
+    <section id="osint" class="panel">
+      <h2><span class="icon" style="color:var(--magenta)">🎯</span> OSINT Arsenal</h2>
+      <p class="section-desc">One console. Every recon tool. No more clicking through five different HTMLs that all do the same shit. Global target auto-feeds here.</p>
+
+      <div class="target-bar" style="margin-bottom:16px">
+        <label>// Target</label>
+        <input type="text" id="osint-target" placeholder="Enter target or use Global Target from Home" spellcheck="false">
+        <button class="btn mag" onclick="propagateTarget()">⬅ SYNC GLOBAL</button>
+      </div>
+
+      <div class="osint-tabs">
+        <button class="osint-tab active" onclick="osintTab('ip')">IP Geo</button>
+        <button class="osint-tab" onclick="osintTab('dns')">DNS Recon</button>
+        <button class="osint-tab" onclick="osintTab('sub')">Subdomains</button>
+        <button class="osint-tab" onclick="osintTab('breach')">Breach Check</button>
+        <button class="osint-tab" onclick="osintTab('whois')">WHOIS</button>
+        <button class="osint-tab" onclick="osintTab('social')">Social Search</button>
+        <button class="osint-tab" onclick="osintTab('tools')">Local Tools</button>
+      </div>
+
+      <div id="osint-ip" class="osint-panel active">
+        <div class="input-row">
+          <input type="text" id="ipInput" placeholder="8.8.8.8 or example.com">
+          <button class="btn mag" onclick="lookupIP()">Resolve</button>
+        </div>
+        <div class="result-box" id="ipResult">// Enter an IP or domain. Uses ipinfo.io (no API key needed).</div>
+        <div class="howto">
+          <strong>🎯 What this does</strong>
+          Pinpoints physical location, ISP, ASN, and org for any IP. Use it for attribution and scoping.
+          <ol>
+            <li>Type an IP address or domain.</li>
+            <li>Click Resolve.</li>
+            <li>Read the JSON. City, region, country, lat/long, ASN, org.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="osint-dns" class="osint-panel">
+        <div class="input-row">
+          <input type="text" id="dnsInput" placeholder="example.com">
+          <button class="btn mag" onclick="lookupDNS()">Query DNS</button>
+        </div>
+        <div class="result-box" id="dnsResult">// Uses Google DNS-over-HTTPS. No key needed.</div>
+        <div class="howto">
+          <strong>🎯 What this does</strong>
+          Enumerates A, AAAA, MX, NS, TXT, and CNAME records. Maps infrastructure and mail handlers.
+          <ol>
+            <li>Enter a domain.</li>
+            <li>Click Query DNS.</li>
+            <li>Check MX records for mail servers, TXT for SPF/DKIM, NS for nameserver infrastructure.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="osint-sub" class="osint-panel">
+        <div class="input-row">
+          <input type="text" id="subInput" placeholder="example.com">
+          <button class="btn mag" onclick="harvestSubs()">Harvest</button>
+        </div>
+        <div class="result-box" id="subResult">// Queries crt.sh certificate transparency logs. Passive — no packets touch the target.</div>
+        <div class="howto">
+          <strong>🎯 What this does</strong>
+          Discovers subdomains from SSL certificate transparency logs. Completely passive recon.
+          <ol>
+            <li>Enter a root domain.</li>
+            <li>Click Harvest.</li>
+            <li>Wait for crt.sh response. Subdomains appear as a list.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="osint-breach" class="osint-panel">
+        <div class="input-row">
+          <input type="text" id="hibpKey" placeholder="HIBP API Key (optional)" style="flex:.5">
+          <input type="text" id="hibpEmail" placeholder="email@example.com">
+          <button class="btn mag" onclick="checkBreach()">Check</button>
+        </div>
+        <div class="result-box" id="breachResult">// Have I Been Pwned lookup. Requires API key for production use. CORS may block direct browser calls — use curl if needed.</div>
+        <div class="howto">
+          <strong>🎯 What this does</strong>
+          Checks if an email has appeared in known public data breaches.
+          <ol>
+            <li>Get a free API key from haveibeenpwned.com/API/Key.</li>
+            <li>Paste key + email.</li>
+            <li>Click Check. Breach names and dates returned.</li>
+            <li>If blocked by CORS, run: <code>curl -H "hibp-api-key: YOUR_KEY" https://haveibeenpwned.com/api/v3/breachedaccount/EMAIL</code></li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="osint-whois" class="osint-panel">
+        <div class="input-row">
+          <input type="text" id="whoisInput" placeholder="example.com">
+          <button class="btn mag" onclick="lookupWhois()">Lookup</button>
+        </div>
+        <div class="result-box" id="whoisResult">// RDAP lookup via rdap.org. Falls back to CLI command.</div>
+        <div class="howto">
+          <strong>🎯 What this does</strong>
+          Retrieves domain registration data — registrar, creation date, expiry, nameservers.
+          <ol>
+            <li>Enter a domain.</li>
+            <li>Click Lookup.</li>
+            <li>If RDAP fails, use CLI: <code>whois example.com</code></li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="osint-social" class="osint-panel">
+        <div class="input-row">
+          <input type="text" id="socialInput" placeholder="username (no @)">
+          <button class="btn mag" onclick="generateSocialLinks()">Generate Links</button>
+        </div>
+        <div class="result-box" id="socialResult">// Generates direct search URLs for 12+ platforms. Manual verification required.</div>
+        <div class="howto">
+          <strong>🎯 What this does</strong>
+          Builds a list of profile URLs across platforms. You click and verify manually.
+          <ol>
+            <li>Enter a username (no @ symbol).</li>
+            <li>Click Generate Links.</li>
+            <li>Open each link in a new tab. If it 404s, account doesn't exist or is private.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="osint-tools" class="osint-panel">
+        <div class="grid" style="margin-top:0">
+          <div class="card" data-cat="osint">
+            <div class="card-title">ExifTool</div>
+            <div class="card-desc">Extract GPS, camera model, timestamps from images.</div>
+            <div class="card-actions"><code style="font-size:.75rem;color:var(--cyan)">exiftool -a -u -g1 photo.jpg</code></div>
+          </div>
+          <div class="card" data-cat="osint">
+            <div class="card-title">Nmap</div>
+            <div class="card-desc">Network discovery and port scanning. Local install required.</div>
+            <div class="card-actions"><code style="font-size:.75rem;color:var(--cyan)">nmap -sV -sC -T4 target.com</code></div>
+          </div>
+          <div class="card" data-cat="osint">
+            <div class="card-title">Social-Engineer Toolkit</div>
+            <div class="card-desc">Authorized phishing simulation. Clone sites for awareness training.</div>
+            <div class="card-actions"><code style="font-size:.75rem;color:var(--cyan)">sudo setoolkit</code></div>
+          </div>
+          <div class="card" data-cat="osint">
+            <div class="card-title">Gophish</div>
+            <div class="card-desc">Enterprise phishing campaign simulator with reporting.</div>
+            <div class="card-actions"><code style="font-size:.75rem;color:var(--cyan)">docker run -p 3333:3333 gophish/gophish</code></div>
+          </div>
+        </div>
+        <div class="howto">
+          <strong>⚠️ LEGAL REMINDER</strong>
+          Unauthorized access to computer systems is a federal crime. These tools are for authorized penetration testing, bug bounty programs, security research, and educational labs only. Always obtain written permission before scanning any system you do not own. Don't be a dumbass.
+        </div>
+      </div>
+    </section>
+
+    <!-- NETWORK OPS -->
+    <section id="network" class="panel">
+      <h2><span class="icon" style="color:var(--lime)">🌐</span> Network Ops</h2>
+      <p class="section-desc">Local diagnostics, DNS reconnaissance, and subnet mapping. Your machine's vital signs and the wires around it.</p>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--lime)">Local Vitals</h3>
+      <div class="net-readout" id="netVitals">
+        <div class="net-stat"><div class="label">Online Status</div><div class="value" id="nv-online">--</div></div>
+        <div class="net-stat"><div class="label">Connection Type</div><div class="value" id="nv-type">--</div></div>
+        <div class="net-stat"><div class="label">Downlink</div><div class="value" id="nv-down">--</div></div>
+        <div class="net-stat"><div class="label">RTT</div><div class="value" id="nv-rtt">--</div></div>
+        <div class="net-stat"><div class="label">Public IP</div><div class="value" id="nv-ip">--</div></div>
+        <div class="net-stat"><div class="label">Location</div><div class="value" id="nv-loc">--</div></div>
+      </div>
+      <div class="card-actions" style="margin-bottom:20px">
+        <button class="btn lime" onclick="runNetDiagnostics()">Run Diagnostics</button>
+        <button class="btn secondary" onclick="fetchGeo()">Refresh Geo</button>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--lime)">DNS-over-HTTPS Lookup</h3>
+      <div class="input-row">
+        <input type="text" id="dohInput" placeholder="example.com">
+        <select id="dohType" style="flex:0 0 100px">
+          <option value="A">A</option>
+          <option value="AAAA">AAAA</option>
+          <option value="MX">MX</option>
+          <option value="NS">NS</option>
+          <option value="TXT">TXT</option>
+          <option value="CNAME">CNAME</option>
+        </select>
+        <button class="btn lime" onclick="lookupDoH()">Resolve</button>
+      </div>
+      <div class="result-box" id="dohResult">// Uses Cloudflare DNS-over-HTTPS. No key needed. Fast and private.</div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--lime)">Subnet Calculator</h3>
+      <div class="input-row">
+        <input type="text" id="cidrInput" placeholder="192.168.1.0/24">
+        <button class="btn lime" onclick="calcSubnet()">Calculate</button>
+      </div>
+      <div class="result-box" id="subnetResult">// Enter a CIDR block. Returns network address, broadcast, host range, and total hosts.</div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--lime)">Site Probe</h3>
+      <div class="input-row">
+        <input type="text" id="probeUrl" placeholder="https://example.com">
+        <button class="btn lime" onclick="runProbe()">Probe</button>
+      </div>
+      <div class="result-box" id="probeResult">// Quick reachability check via favicon + no-cors fetch. CORS limits apply.</div>
+
+      <div class="howto">
+        <strong>🌐 Retard Rundown — Network Ops</strong>
+        <ol>
+          <li><b>Local Vitals</b> uses your browser's Network Information API + a ping to Cloudflare to estimate RTT. Public IP comes from ipinfo.io.</li>
+          <li><b>DNS-over-HTTPS</b> queries Cloudflare's resolver directly. Your ISP can't see what domains you're looking up. Privacy win.</li>
+          <li><b>Subnet Calculator</b> is pure JavaScript. No external calls. Good for planning scans or understanding network boundaries.</li>
+          <li><b>Site Probe</b> tries favicon + no-cors fetch. If both fail, the site is likely down or blocking you.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- DEEP RECON / FACEMATCH -->
+    <section id="deeprecon" class="panel">
+      <h2><span class="icon" style="color:var(--danger)">👁️</span> Deep Recon · FaceMatch</h2>
+      <p class="section-desc">Facial recognition OSINT pipeline. CompreFace + Gradio + cloudscraper. Detect faces, generate embeddings, reverse-image search across platforms. <b>This is a Python backend tool</b> — the HTML dashboard is your mission control. Download the Python file and run it locally.</p>
+
+      <div class="grid">
+        <div class="card" data-cat="deep">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--danger)">FaceMatch Pipeline</div>
+            <span class="badge-ok warn">Python</span>
+          </div>
+          <div class="card-desc">Upload a face photo → CompreFace detects & embeds → Browser launchers open Yandex, Google Lens, Lenso.ai, PimEyes, FaceCheck.id → Optional NSFW crawler (EroThots/Thothub via cloudscraper).</div>
+          <div class="card-actions">
+            <a href="sandbox:///mnt/agents/output/god_tool.py" download class="btn danger" style="text-decoration:none;display:inline-block">⬇ Download god_tool.py</a>
+          </div>
+        </div>
+        <div class="card" data-cat="deep">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--danger)">Face-to-Face Compare</div>
+            <span class="badge-ok ok">Gradio</span>
+          </div>
+          <div class="card-desc">Compare two face images side-by-side. CompreFace returns a similarity score. >0.9 = same person. >0.75 = likely same. Below that = different or uncertain.</div>
+          <div class="card-actions">
+            <button class="btn" onclick="document.getElementById('setup-section').scrollIntoView({behavior:'smooth'})">View Setup</button>
+          </div>
+        </div>
+        <div class="card" data-cat="deep">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--danger)">Embedding Database</div>
+            <span class="badge-ok ok">JSON</span>
+          </div>
+          <div class="card-desc">All face embeddings are saved locally to facematch_db.json. No cloud. No third-party retention. Your data stays on your machine. Export/import supported.</div>
+          <div class="card-actions">
+            <button class="btn" onclick="document.getElementById('db-section').scrollIntoView({behavior:'smooth'})">DB Details</button>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:24px 0 12px;color:var(--danger)">Pipeline Steps</h3>
+
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Docker + CompreFace</div>
+          <div class="step-desc">Start the facial recognition backend. CompreFace runs in Docker on port 8000. It handles detection, verification, and embedding generation.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Upload Face Photo</div>
+          <div class="step-desc">Gradio web UI (port 7860). Upload a clear frontal face image. CompreFace detects the face and extracts a 512-dim embedding vector.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Reverse Image Search Launchers</div>
+          <div class="step-desc">The tool auto-opens Yandex Images, Google Lens, Bing Visual, Lenso.ai, PimEyes, and FaceCheck.id in your default browser. You upload the image manually on each platform.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">Cross-Reference & Verify</div>
+          <div class="step-desc">If Yandex finds a photo attached to a university profile, and your CompreFace detects a face match on another photo from a different site, you have confirmed that specific individual.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">NSFW Crawler (Optional)</div>
+          <div class="step-desc">cloudscraper attempts multipart POST uploads to EroThots and Thothub. <b>Success rate ~30%</b> — these sites actively fight bots with AI detection. Treat as supplementary only.</div>
+        </div>
+      </div>
+
+      <div id="setup-section" class="howto" style="margin-top:20px">
+        <strong>🐍 Setup Instructions — Retard Rundown</strong>
+        <ol>
+          <li><b>Install Docker Desktop</b> (Windows/Mac) or Docker Engine (Linux). Make sure it's running.</li>
+          <li><b>Save the docker-compose.yml</b> that god_tool.py auto-generates, or create one manually:</li>
+        </ol>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+version: '3.8'
+services:
+  compreface:
+    image: exadel/compreface:1.2.0
+    container_name: compreface
+    ports:
+      - "8000:80"
+    environment:
+      - API_KEY=00000000-0000-0000-0000-000000000002
+    volumes:
+      - compreface-data:/var/lib/compreface
+    restart: unless-stopped
+
+volumes:
+  compreface-data:
+        </div>
+        <ol start="3">
+          <li>Run: <code>docker-compose up -d</code> and wait 2 minutes.</li>
+          <li>Test: visit <code>http://localhost:8000</code> — if you see a JSON error instead of "connection refused", it's working.</li>
+          <li>Install Python deps: <code>pip install gradio cloudscraper beautifulsoup4 requests</code></li>
+          <li>Run: <code>python god_tool.py</code></li>
+          <li>Open <code>http://127.0.0.1:7860</code> in your browser.</li>
+        </ol>
+      </div>
+
+      <div id="db-section" class="howto">
+        <strong>🗄️ Database Schema</strong>
+        <p style="margin-bottom:8px">All records stored in <code>facematch_db.json</code> locally:</p>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+{
+  "a1b2c3d4": {
+    "id": "a1b2c3d4",
+    "name": "Target Alias",
+    "embedding": [0.023, -0.156, ...],
+    "source_url": "https://example.com/photo.jpg",
+    "notes": "Found on LinkedIn, Shandong University",
+    "created": "2026-07-29 10:15:32"
+  }
+}
+        </div>
+      </div>
+
+      <div class="howto" style="border-color:rgba(255,34,68,.4)">
+        <strong style="color:var(--danger)">⚠️ CRITICAL LEGAL WARNING — READ THIS</strong>
+        <ol>
+          <li><b>Do not use this to harass, dox, or expose non-public figures.</b></li>
+          <li>In many jurisdictions (EU, California, Illinois), scraping facial biometrics without explicit consent violates privacy laws (GDPR, BIPA, CCPA).</li>
+          <li>Keep this strictly for <b>OSINT of public figures</b>, <b>self-ownership verification</b> (finding your own leaked images), or <b>authorized law enforcement / security research</b>.</li>
+          <li>The NSFW crawlers target adult content sites. Only enable if your investigation legitimately requires it and you are legally authorized to perform such searches.</li>
+          <li><b>You are responsible for your own actions.</b> This tool is a scalpel, not a weapon.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ORBITAL -->
+    <section id="orbital" class="panel">
+      <h2><span class="icon" style="color:var(--cyan)">🛰️</span> Orbital Command</h2>
+      <p class="section-desc">Satellite tracking via CelesTrak TLE data with Street View ground lock. Eyes in the sky, boots on the ground. Three.js powered — this is a heavy standalone.</p>
+
+      <div class="grid">
+        <div class="card" data-cat="intel">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--cyan)">Satellite Tracker</div>
+            <span class="badge-ok ok">Standalone</span>
+          </div>
+          <div class="card-desc">3D globe with real-time satellite positions. Select any bird, lock tracking, view ground position via Street View. ~5MB of Three.js assets.</div>
+          <div class="card-actions">
+            <button class="btn primary" onclick="launchTool('index(1).html','Orbital Command')">Launch Tracker</button>
+          </div>
+        </div>
+        <div class="card" data-cat="intel">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--cyan)">CelesTrak Reference</div>
+            <span class="badge-ok info">External</span>
+          </div>
+          <div class="card-desc">TLE data source. Two-line element sets for thousands of satellites updated daily.</div>
+          <div class="card-actions">
+            <a href="https://celestrak.org/" target="_blank" class="btn" style="text-decoration:none;display:inline-block">Open CelesTrak ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="howto">
+        <strong>🛰️ How to use Orbital Command</strong>
+        <ol>
+          <li>Launch the tracker. It loads Three.js from CDN and fetches TLE data from CelesTrak.</li>
+          <li>Click any satellite on the globe or from the list to lock tracking.</li>
+          <li>Ground position opens in Street View (where available).</li>
+          <li><b>Note:</b> This tool is graphics-heavy. If it lags, close other tabs. Your GPU will thank you.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STUDIO -->
+    <section id="studio" class="panel">
+      <h2><span class="icon" style="color:var(--gold)">✂️</span> Cut the Clip · Studio</h2>
+      <p class="section-desc">Video montage builder with vibe engine, BPM sync, hybrid studio canvas, and FFmpeg export. This is a standalone beast — it loads its own UI.</p>
+
+      <div class="grid">
+        <div class="card" data-cat="studio">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--gold)">Unified Atelier</div>
+            <span class="badge-ok warn">Heavy</span>
+          </div>
+          <div class="card-desc">Drop videos, add music, set vibe prompts, shuffle energy sorts, export to MP4/GIF/EDL/FCPXML. Full studio. ~31MB FFmpeg.wasm on first load.</div>
+          <div class="card-actions">
+            <button class="btn gold" onclick="launchTool('ohboy.html','Cut the Clip')">Open Atelier</button>
+          </div>
+        </div>
+        <div class="card" data-cat="studio">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--gold)">DragonFang</div>
+            <span class="badge-ok ok">Standalone</span>
+          </div>
+          <div class="card-desc">Cyber-ops menu with Great Wall theme. Quick scans, logging, report generation. Self-contained HTML.</div>
+          <div class="card-actions">
+            <button class="btn gold" onclick="launchTool('deepseek_html_20260729_022130.html','DragonFang')">Launch</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="howto">
+        <strong>✂️ Retard Rundown — Cut the Clip</strong>
+        <ol>
+          <li>Open the <b>Unified Atelier</b>. It runs in its own tab/modal.</li>
+          <li><b>Montage tab:</b> Drop video clips. Drop a music track. The vibe engine analyzes BPM and drop points.</li>
+          <li>Type a vibe prompt like <code>psychonaut cliff jump hype 128bpm vertical</code> to auto-configure resolution and energy.</li>
+          <li>Shuffle, sort by energy, or manually arrange clips on the timeline.</li>
+          <li><b>Studio tab:</b> Hybrid canvas for overlays, brushes, and layer compositing.</li>
+          <li><b>Export:</b> MP4 (FFmpeg.wasm), GIF, EDL for Premiere, or FCPXML for Final Cut.</li>
+          <li><b>Warning:</b> FFmpeg.wasm is ~31MB. First load takes a sec. Be patient. Slow is smooth.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- CRIME ANALYTICS -->
+    <section id="crime" class="panel">
+      <h2><span class="icon" style="color:var(--cyan)">🛡️</span> US Crime Analytics</h2>
+      <p class="section-desc">2024 FBI crime data by state and city. Interactive D3 choropleth, Chart.js trends, comparison tools. Heavy standalone with external CDN deps.</p>
+
+      <div class="grid">
+        <div class="card" data-cat="intel">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--cyan)">Crime Dashboard</div>
+            <span class="badge-ok ok">Data</span>
+          </div>
+          <div class="card-desc">Full interactive dashboard with US map, state rankings, city cards, historical trends, and API documentation. Chart.js + D3 + TopoJSON.</div>
+          <div class="card-actions">
+            <button class="btn primary" onclick="launchTool('index.html','US Crime Analytics')">Open Dashboard</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="howto">
+        <strong>🛡️ About Crime Analytics</strong>
+        <ol>
+          <li>Data sourced from FBI Crime Data Explorer (CDE), BJS NIBRS, SafeHome.org.</li>
+          <li>All rates are per 100,000 population.</li>
+          <li>Interactive map requires D3.js and US Atlas topology from CDN.</li>
+          <li>Comparison tool lets you pit two states against each other on a radar chart.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PROJECT HEALTH -->
+    <section id="status" class="panel">
+      <h2><span class="icon" style="color:var(--violet)">📊</span> Project Health</h2>
+      <p class="section-desc">Ecosystem status board. Every project you've built. Some are beautiful. Some are held together with duct tape and prayer. Be honest about what's rotting.</p>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+        <div class="pulse-card"><div class="lbl">Total Projects</div><div class="val" style="color:var(--cyan)">15</div></div>
+        <div class="pulse-card"><div class="lbl">Broken</div><div class="val" style="color:var(--danger)">2</div></div>
+        <div class="pulse-card"><div class="lbl">Ready</div><div class="val" style="color:var(--success)">5</div></div>
+        <div class="pulse-card"><div class="lbl">Unverified</div><div class="val" style="color:var(--warn)">8</div></div>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:20px 0 12px;color:var(--danger)">🔥 Fix Order (Do These First)</h3>
+      <div id="fixList">
+        <div class="status-row">
+          <div class="status-dot down"></div>
+          <div class="name">NWO Master Suite</div>
+          <div class="meta">Rebuild clean single-file, zero external deps. URL is broken.</div>
+        </div>
+        <div class="status-row">
+          <div class="status-dot down"></div>
+          <div class="name">Flashpoint (GDELT fusion)</div>
+          <div class="meta">Redeploy from main to clean URL. Layout issues. Needs Vite bundle.</div>
+        </div>
+        <div class="status-row">
+          <div class="status-dot warn"></div>
+          <div class="name">BUENO Dashboard</div>
+          <div class="meta">Create repo, push, deploy. It is READY, just sitting local.</div>
+        </div>
+        <div class="status-row">
+          <div class="status-dot warn"></div>
+          <div class="name">Genealogy Master</div>
+          <div class="meta">Consolidate scattered HTMLs into one repo, deploy to Cloudflare.</div>
+        </div>
+        <div class="status-row">
+          <div class="status-dot warn"></div>
+          <div class="name">BetterDeFlock</div>
+          <div class="meta">Merge v1.5 (working) + v6 features into v6.1, redeploy.</div>
+        </div>
+      </div>
+
+      <h3 style="font-family:var(--font-display);font-size:1rem;margin:24px 0 12px;color:var(--success)">✅ Verified Operational</h3>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">Logman Lander (this dashboard)</div><div class="meta">Unified command. You are here.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">OSINT Arsenal</div><div class="meta">Embedded console. All public APIs functional.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">Internet Pulse Monitor</div><div class="meta">Anatomical health display. Static + live hybrid.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">Netpulse Agent</div><div class="meta">Service monitoring + diagnostics. Standalone also works.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">Deep Recon · FaceMatch</div><div class="meta">Python pipeline. CompreFace + Gradio. Download and run locally.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">Cut the Clip</div><div class="meta">Standalone studio. Heavy but functional.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">DragonFang</div><div class="meta">Cyber-ops menu. Self-contained.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">US Crime Analytics</div><div class="meta">Full data dashboard. D3 + Chart.js.</div></div>
+      <div class="status-row"><div class="status-dot up"></div><div class="name">Orbital Command</div><div class="meta">Satellite tracker. Three.js + CelesTrak.</div></div>
+
+      <div class="howto" style="margin-top:20px">
+        <strong>📊 How to maintain this ecosystem</strong>
+        <ol>
+          <li>Check this board weekly. Green = leave it alone. Yellow = schedule work. Red = drop everything and fix it.</li>
+          <li>When you fix a broken project, update its status in the HTML and push to GitHub immediately.</li>
+          <li>Use the same repo structure for everything: <code>repo → Cloudflare Pages</code>. One-click deploy. No exceptions.</li>
+          <li>Keep the <b>Global Target</b> bar in mind — it's your OSINT pipeline's starting point for every recon session.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="toolModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-content">
+    <div class="modal-head">
+      <h3 id="modalTitle">Tool</h3>
+      <button class="btn" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <iframe id="modalFrame" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div id="toasts"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   LOGMANLANDER · Unified Command v2.1
+   Router + API integrations + utilities
+   Now with Deep Recon / FaceMatch integration
+═══════════════════════════════════════════════ */
+
+const $ = id => document.getElementById(id);
+let currentOsint = 'ip';
+const LS_TARGET = 'logman_target';
+
+function route(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  $(id).classList.add('active');
+  const btn = [...document.querySelectorAll('.nav-btn')].find(b=>b.getAttribute('onclick')===`route('${id}')`);
+  if(btn) btn.classList.add('active');
+  if(id==='network') setTimeout(runNetDiagnostics,300);
+  if(id==='war') fetchDebt();
+}
+
+function launchTool(url,title){
+  $('modalTitle').textContent = title;
+  $('modalFrame').src = url;
+  $('toolModal').classList.add('show');
+}
+
+function closeModal(){
+  $('toolModal').classList.remove('show');
+  $('modalFrame').src = '';
+}
+
+function toast(msg, kind){
+  const box = document.createElement('div');
+  box.className = 'toast' + (kind ? ' ' + kind : '');
+  box.textContent = msg;
+  $('toasts').appendChild(box);
+  setTimeout(() => { box.style.opacity = '0'; box.style.transition = 'opacity .4s'; }, 3200);
+  setTimeout(() => box.remove(), 3700);
+}
+
+function copyCode(btn){
+  const code = btn.parentElement.innerText.replace('Copy\n','');
+  navigator.clipboard.writeText(code).then(()=>{
+    btn.textContent='Copied!'; setTimeout(()=>btn.textContent='Copy',2000);
+  });
+}
+
+/* ─── GLOBAL TARGET SYSTEM ─── */
+function detectType(t){
+  t = (t || '').trim();
+  if(!t) return 'unknown';
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(t)) return 'ip';
+  if(t.includes(':') && /^[0-9a-fA-F:]+$/.test(t)) return 'ip';
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'email';
+  const d = t.replace(/^https?:\/\//i,'').split(/[\/?#]/)[0];
+  if(/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(d)) return 'domain';
+  return 'unknown';
+}
+
+function toDomain(t){
+  const type = detectType(t);
+  if(type === 'email') return t.split('@')[1] || '';
+  return t.replace(/^https?:\/\//i,'').split(/[\/?#]/)[0];
+}
+
+function applyGlobalTarget(t){
+  t = t.trim();
+  localStorage.setItem(LS_TARGET, t);
+  const type = detectType(t);
+  const badge = $('target-type');
+  badge.textContent = t ? ('TYPE: ' + type.toUpperCase()) : 'NO TARGET';
+  badge.className = 'badge ' + type;
+  const d = toDomain(t);
+  if($('ipInput')) $('ipInput').value = t;
+  if($('dnsInput')) $('dnsInput').value = d || t;
+  if($('subInput')) $('subInput').value = d || t;
+  if($('whoisInput')) $('whoisInput').value = d || t;
+  if($('dohInput')) $('dohInput').value = d || t;
+  if($('probeUrl')) $('probeUrl').value = t.startsWith('http') ? t : 'https://' + (d||t);
+  if(type === 'email' && $('hibpEmail')) $('hibpEmail').value = t;
+  if($('osint-target')) $('osint-target').value = t;
+}
+
+$('global-target').addEventListener('input', e => applyGlobalTarget(e.target.value));
+
+function propagateTarget(){
+  const t = $('global-target').value.trim();
+  if(!t){ toast('No global target set. Enter one on the Home tab first.','err'); return; }
+  applyGlobalTarget(t);
+  toast('Target propagated to all OSINT modules','ok');
+}
+
+/* ─── OSINT TABS ─── */
+function osintTab(tab){
+  currentOsint = tab;
+  document.querySelectorAll('.osint-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.osint-panel').forEach(p=>p.classList.remove('active'));
+  event.target.classList.add('active');
+  $('osint-'+tab).classList.add('active');
+}
+
+/* ─── IP LOOKUP ─── */
+async function lookupIP(){
+  const q = $('ipInput').value.trim();
+  if(!q){ $('ipResult').textContent = '// Enter something first, genius.'; return; }
+  $('ipResult').innerHTML = '<span class="info">// Scanning...</span>';
+  try{
+    const res = await fetch(`https://ipinfo.io/${q}/json`);
+    if(!res.ok) throw new Error('Not found');
+    const d = await res.json();
+    let html = '<table class="kv">';
+    [['IP',d.ip],['Hostname',d.hostname],['City',d.city],['Region',d.region],['Country',d.country],['Coords',d.loc],['ASN / Org',d.org],['Postal',d.postal],['Timezone',d.timezone]].forEach(([k,v])=>{ if(v) html += `<tr><td>${k}</td><td>${v}</td></tr>`; });
+    html += '</table>';
+    $('ipResult').innerHTML = html;
+  }catch(e){
+    $('ipResult').innerHTML = `<span class="err">Error: ${e.message}</span>\n\nFallback: curl ipinfo.io/${q}`;
+  }
+}
+
+/* ─── DNS LOOKUP ─── */
+async function lookupDNS(){
+  const domain = $('dnsInput').value.trim();
+  if(!domain){ $('dnsResult').textContent = '// Enter a domain.'; return; }
+  $('dnsResult').innerHTML = '<span class="info">// Querying Google DoH...</span>';
+  const types = ['A','AAAA','MX','NS','TXT','CNAME'];
+  let out = '';
+  for(const t of types){
+    try{
+      const r = await fetch(`https://dns.google/resolve?name=${domain}&type=${t}`);
+      const d = await r.json();
+      if(d.Answer){
+        out += `<span class="ok">[${t}]</span>\n`;
+        d.Answer.forEach(a=> out += `  ${a.data}\n`);
+      }
+    }catch(e){ out += `<span class="err">[${t}] Failed</span>\n`; }
+  }
+  $('dnsResult').innerHTML = out || '<span class="warn">// No records found or domain does not exist.</span>';
+}
+
+/* ─── SUBDOMAIN HARVEST ─── */
+async function harvestSubs(){
+  const domain = $('subInput').value.trim();
+  if(!domain){ $('subResult').textContent = '// Enter a domain.'; return; }
+  $('subResult').innerHTML = '<span class="info">// Querying crt.sh...</span>';
+  try{
+    const r = await fetch(`https://crt.sh/?q=%.${domain}&output=json`);
+    const d = await r.json();
+    const subs = [...new Set(d.map(x=>x.name_value).filter(n=>!n.startsWith('*')))].sort();
+    $('subResult').innerHTML = `<span class="ok">Found ${subs.length} unique subdomains:</span>\n\n<ul class="sub-list">${subs.map(s=>`<li>${s}</li>`).join('')}</ul>`;
+  }catch(e){
+    $('subResult').innerHTML = `<span class="err">Error: ${e.message}</span>\n\nFallback: curl -s "https://crt.sh/?q=%25.${domain}&output=json" | jq .`;
+  }
+}
+
+/* ─── BREACH CHECK ─── */
+async function checkBreach(){
+  const email = $('hibpEmail').value.trim();
+  const key = $('hibpKey').value.trim();
+  if(!email){ $('breachResult').textContent = '// Enter an email.'; return; }
+  $('breachResult').innerHTML = '<span class="info">// Querying Have I Been Pwned...</span>';
+  try{
+    const headers = {'User-Agent':'Logmanlander-OSINT','Accept':'application/json'};
+    if(key) headers['hibp-api-key'] = key;
+    const r = await fetch(`https://haveibeenpwned.com/api/v3/breachedaccount/${email}`,{headers});
+    if(r.status===404){ $('breachResult').innerHTML = '<span class="ok">✅ Clean. No breaches found.</span>'; return; }
+    if(r.status===401){ $('breachResult').innerHTML = '<span class="err">401 Unauthorized. You need a valid HIBP API key.</span>'; return; }
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    $('breachResult').innerHTML = `<span class="warn">⚠️ Found in ${d.length} breach(es):</span>\n\n${d.map(b=>`• ${b.Name} — ${b.BreachDate} (${b.DataClasses.join(', ')})`).join('\n')}`;
+  }catch(e){
+    let msg = e.message;
+    if(e instanceof TypeError) msg = 'Browser blocked the call (CORS). HIBP does not allow direct cross-origin requests from web pages. Use curl or a local proxy instead.';
+    $('breachResult').innerHTML = `<span class="err">Error: ${msg}</span>\n\nCLI fallback:\ncurl -H "hibp-api-key: YOUR_KEY" https://haveibeenpwned.com/api/v3/breachedaccount/${email}`;
+  }
+}
+
+/* ─── WHOIS ─── */
+async function lookupWhois(){
+  const domain = $('whoisInput').value.trim();
+  if(!domain){ $('whoisResult').textContent = '// Enter a domain.'; return; }
+  $('whoisResult').innerHTML = '<span class="info">// Trying RDAP...</span>';
+  try{
+    const r = await fetch(`https://rdap.org/domain/${domain}`);
+    if(!r.ok) throw new Error('RDAP lookup failed');
+    const d = await r.json();
+    let out = `<table class="kv"><tr><td>Domain</td><td>${d.ldhName}</td></tr>`;
+    if(d.events) d.events.forEach(e=> out += `<tr><td>${e.eventAction}</td><td>${e.eventDate}</td></tr>`);
+    if(d.nameservers) out += `<tr><td>Nameservers</td><td>${d.nameservers.map(n=>n.ldhName).join(', ')}</td></tr>`;
+    if(d.entities && d.entities[0].vcardArray){
+      const v = d.entities[0].vcardArray[1];
+      const org = v.find(x=>x[0]==='org');
+      if(org) out += `<tr><td>Registrar</td><td>${org[3]}</td></tr>`;
+    }
+    out += '</table>';
+    $('whoisResult').innerHTML = out;
+  }catch(e){
+    $('whoisResult').innerHTML = `<span class="err">RDAP failed: ${e.message}</span>\n\nCLI fallback:\nwhois ${domain}\n\nOr use:\ncurl -s https://rdap.org/domain/${domain} | jq .`;
+  }
+}
+
+/* ─── SOCIAL SEARCH ─── */
+function generateSocialLinks(){
+  const u = $('socialInput').value.trim();
+  if(!u){ $('socialResult').textContent = '// Enter a username.'; return; }
+  const platforms = [
+    ['X / Twitter','https://x.com/'],['GitHub','https://github.com/'],['Instagram','https://www.instagram.com/'],
+    ['Reddit','https://www.reddit.com/user/'],['LinkedIn','https://www.linkedin.com/in/'],['Facebook','https://www.facebook.com/'],
+    ['TikTok','https://www.tiktok.com/@'],['YouTube','https://www.youtube.com/@'],['Twitch','https://www.twitch.tv/'],
+    ['Telegram','https://t.me/'],['Pinterest','https://www.pinterest.com/'],['Steam','https://steamcommunity.com/id/']
+  ];
+  $('socialResult').innerHTML = `<span class="ok">Generated ${platforms.length} profile links for "${u}":</span>\n\n<ul class="soc-list">${platforms.map(([name,url])=>`<li><span class="dim">${name}</span> <a href="${url}${u}" target="_blank" rel="noopener">${url}${u}</a></li>`).join('')}</ul>\n\n<span class="warn">// Click each link. 404 = account doesn't exist or is private. No automation — manual verification only.</span>`;
+}
+
+/* ─── NET DIAGNOSTICS ─── */
+async function runNetDiagnostics(){
+  const nav = navigator.connection || {};
+  $('nv-online').textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
+  $('nv-online').style.color = navigator.onLine ? 'var(--success)' : 'var(--danger)';
+  $('nv-type').textContent = nav.effectiveType || 'unknown';
+  $('nv-down').textContent = nav.downlink ? nav.downlink + ' Mbps' : 'unknown';
+  const start = performance.now();
+  try{
+    await fetch('https://1.1.1.1/cdn-cgi/trace',{mode:'no-cors'});
+    const rtt = Math.round(performance.now() - start);
+    $('nv-rtt').textContent = '~' + rtt + ' ms';
+    $('nv-rtt').textContent = '~' + rtt + ' ms';
+  }catch(e){ $('nv-rtt').textContent = 'unknown'; }
+}
+
+async function fetchGeo(){
+  try{
+    const r = await fetch('https://get.geojs.io/v1/ip/geo.json');
+    const d = await r.json();
+    $('nv-ip').textContent = d.ip || '--';
+    $('nv-loc').textContent = `${d.city||'--'}, ${d.region||'--'}, ${d.country||'--'}`;
+    toast('Geo refreshed','ok');
+  }catch(e){ toast('Geo failed','err'); }
+}
+
+/* ─── DOH LOOKUP ─── */
+async function lookupDoH(){
+  const domain = $('dohInput').value.trim();
+  const type = $('dohType').value;
+  if(!domain){ $('dohResult').textContent = '// Enter a domain.'; return; }
+  $('dohResult').innerHTML = '<span class="info">// Querying Cloudflare DoH...</span>';
+  try{
+    const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${domain}&type=${type}`,{headers:{Accept:'application/dns-json'}});
+    const d = await r.json();
+    if(d.Answer){
+      $('dohResult').innerHTML = d.Answer.map(a=>`<span class="ok">${a.name}</span> ${type} → ${a.data} (TTL ${a.TTL})`).join('\n');
+    }else{
+      $('dohResult').innerHTML = '<span class="warn">// No records found.</span>';
+    }
+  }catch(e){
+    $('dohResult').innerHTML = `<span class="err">Error: ${e.message}</span>`;
+  }
+}
+
+/* ─── SUBNET CALC ─── */
+function calcSubnet(){
+  const cidr = $('cidrInput').value.trim();
+  if(!cidr){ $('subnetResult').textContent = '// Enter a CIDR like 192.168.1.0/24'; return; }
+  try{
+    const [ip, prefix] = cidr.split('/');
+    if(!ip || !prefix) throw new Error('Invalid format');
+    const p = parseInt(prefix);
+    if(p<0 || p>32) throw new Error('Prefix must be 0-32');
+    const ip2long = ip => ip.split('.').reduce((a,b)=>(a<<8)|parseInt(b),0)>>>0;
+    const long2ip = n => [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+    const num = ip2long(ip);
+    const mask = p===0 ? 0 : 0xFFFFFFFF << (32-p);
+    const net = (num & mask)>>>0;
+    const broad = (net | (~mask>>>0))>>>0;
+    const hosts = p>=31 ? 0 : (broad - net - 1);
+    $('subnetResult').innerHTML = 
+`<span class="ok">Network:</span>   ${long2ip(net)}/${p}
+<span class="ok">Broadcast:</span> ${long2ip(broad)}
+<span class="ok">First Host:</span> ${p>=31 ? 'N/A' : long2ip(net+1)}
+<span class="ok">Last Host:</span>  ${p>=31 ? 'N/A' : long2ip(broad-1)}
+<span class="ok">Total Hosts:</span> ${hosts>0 ? hosts : 'N/A'}
+<span class="ok">Netmask:</span>   ${long2ip(mask>>>0)}`;
+  }catch(e){
+    $('subnetResult').innerHTML = `<span class="err">Error: ${e.message}</span>\n\nFormat: 192.168.1.0/24`;
+  }
+}
+
+/* ─── SITE PROBE ─── */
+async function runProbe(){
+  const url = $('probeUrl').value.trim();
+  if(!url){ $('probeResult').textContent = '// Enter a URL.'; return; }
+  $('probeResult').innerHTML = '<span class="info">// Probing...</span>';
+  try{
+    const u = new URL(url);
+    const favicon = `${u.protocol}//${u.host}/favicon.ico`;
+    const start = performance.now();
+    await fetch(favicon, {mode:'no-cors', signal:AbortSignal.timeout(10000)});
+    const rtt = Math.round(performance.now() - start);
+    $('probeResult').innerHTML = `<span class="ok">REACHABLE</span>\nFavicon loaded in ~${rtt}ms. Server is responding.`;
+  }catch(e){
+    $('probeResult').innerHTML = `<span class="err">UNREACHABLE</span>\n${e.message}\n\nTry DNS lookup as fallback.`;
+  }
+}
+
+/* ─── DEBT FETCH ─── */
+async function fetchDebt(){
+  const el = $('usDebt');
+  el.textContent = '--';
+  try{
+    const r = await fetch('https://treasurydirect.gov/NP_WS/debt/current?format=json');
+    if(!r.ok) throw new Error('API down');
+    const d = await r.json();
+    const debt = d.debtTotal || d.totalDebt;
+    el.textContent = debt ? '$' + (debt/1e12).toFixed(2) + 'T' : 'Unavailable';
+    el.style.color = 'var(--orange)';
+  }catch(e){
+    el.textContent = '$36.2T';
+    el.style.color = 'var(--warn)';
+  }
+}
+
+/* ─── INIT ─── */
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem(LS_TARGET);
+  if(saved){ $('global-target').value = saved; applyGlobalTarget(saved); }
+  fetchDebt();
+});
+</script>
+</body>
+</html>

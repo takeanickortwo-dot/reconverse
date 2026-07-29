@@ -1,0 +1,42 @@
+I need a self‑contained Python tool with the following features. Please generate a single Python script and a docker-compose.yml file.
+PROMPT
+**Requirements:**
+
+1. **Gradio Web Interface**  
+   - Upload an image (any format, NSFW allowed).  
+   - Show a text log with all actions and results.
+
+2. **Automated Online Reverse Image Search (no API keys)**  
+   - Upload the image to a free image host (e.g., postimages.org) to get a public URL.  
+   - Open in the default browser the following sites with the image URL:  
+     - Yandex Images (https://yandex.com/images/search?rpt=imageview&url=...)  
+     - Lenso.ai (just open the homepage, user can paste URL)  
+     - Search4Faces (open homepage)  
+
+3. **Local Face Recognition (CompreFace)**  
+   - Run a local CompreFace server via Docker Compose (use the official image).  
+   - Provide a docker-compose.yml that spins up PostgreSQL and CompreFace.  
+   - In the Python script, send the uploaded image to CompreFace’s `/api/v1/recognition/faces` endpoint.  
+   - Parse and display the detection results (number of faces, confidence, bounding boxes).
+
+4. **Targeted Website Scraping (bypass Cloudflare)**  
+   - For these three sites: erothots.is, thothub.lol, theporndude.com  
+   - Use `cloudscraper` (or `playwright` with stealth) to bypass Cloudflare protection.  
+   - Perform a reverse image search on each site (if they have a search-by-image feature) or at least scrape relevant content (e.g., image links, page titles, etc.) based on the image URL.  
+   - Return and display the first few results (e.g., up to 5 per site).  
+   - If a site doesn’t have a public image search API, simulate a search by visiting the site and extracting image URLs from the main page or search endpoint (you can hard‑code search endpoints if known, or provide a generic fallback).
+
+5. **All dependencies**  
+   - List required Python packages (gradio, requests, pillow, cloudscraper, beautifulsoup4, lxml, playwright) and include `playwright install` in the instructions.  
+   - Assume the user has Docker and Python 3.12+ installed.
+
+6. **Logging & Error Handling**  
+   - All steps should produce detailed output in the Gradio textbox.  
+   - Gracefully handle missing Docker, network errors, and Cloudflare blocks.
+
+**Output:**  
+Provide the full `god_tool.py` script and the `docker-compose.yml` file in one response. Include clear instructions on how to start Docker and run the script.
+
+**Additional:**  
+Make the script modular – I may later ask you to add a local face database for matching, so design the `analyze_image` function to be easily extensible.
+```
